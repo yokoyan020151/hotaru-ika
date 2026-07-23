@@ -4,6 +4,8 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from routers.proposals import router as proposals_router
+from routers.dashboard import router as dashboard_router
+
 
 app = FastAPI()
 app.include_router(proposals_router)
@@ -21,3 +23,6 @@ app.add_middleware(
 @app.get("/")
 def read_root():
     return {"message": "Takusu API is running!", "version": "week9"}
+
+#APIを2本実装
+app.include_router(dashboard_router)
