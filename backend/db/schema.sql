@@ -61,6 +61,7 @@ CREATE TABLE tasks (
     required_min_rank         TEXT,   -- 担当に必要な最低職位
     required_skill            TEXT,   -- 必要スキル（属人業務の判定に使用）
     estimated_monthly_hours   REAL,   -- 月間想定工数
+    is_inventoried            INTEGER NOT NULL DEFAULT 0,  -- 1=棚卸済み（F-01の進捗率算出に使用）
     created_at                TEXT,
     FOREIGN KEY (primary_owner_user_id) REFERENCES users(user_id)
 );
