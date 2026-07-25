@@ -135,9 +135,29 @@ def approve(proposal_id: str, db: Session = Depends(get_db)):
 
 @router.get("/api/members")
 def list_members(db: Session = Depends(get_db)):
-    """メンバー一覧（ドロップダウン用）。user_idと名前だけ返す"""
-    rows = db.execute(text("SELECT user_id, name FROM users")).mappings().all()
-    return [{"user_id": r["user_id"], "name": r["name"]} for r in rows]
+    """メンバー一覧（ドロップダウン用）。user_id・名前・当月の余力時間を返す。
+    当月＝jobcan_working_hours にある最新 year_month（対応B）。
+    """
+    latest = db.execute(text(
+        "SELECT MAX(year_month) AS ym FROM jobcan_working_hours"
+    )).scalar()
+    rows = db.execute(text("""
+        SELECT u.user_id,
+               u.name,
+               j.available_capacity_hours
+        FROM users u
+        LEFT JOIN jobcan_working_hours j
+               ON j.user_id = u.user_id
+              AND j.year_month = :ym
+    """), {"ym": latest}).mappings().all()
+    return [
+        {
+            "user_id": r["user_id"],
+            "name": r["name"],
+            "available_capacity_hours": r["available_capacity_hours"],
+        }
+        for r in rows
+    ]
 
 class ItemUpdate(BaseModel):
     assignee_user_id: str   # フロントから届く「新しい担当のuser_id」
