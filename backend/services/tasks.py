@@ -3,6 +3,7 @@
 from sqlalchemy import text
 
 from .scoring import to_risk_level
+from .dashboard import _can_handle
 
 
 def build_task_list(db) -> list[dict]:
@@ -20,11 +21,24 @@ def build_task_list(db) -> list[dict]:
                u.department AS department,
                t.risk_score,
                t.required_skill,
+               t.required_job_type,
+               t.required_min_rank,                           
                t.estimated_monthly_hours
         FROM tasks t
         LEFT JOIN users u ON u.user_id = t.primary_owner_user_id
         ORDER BY t.risk_score DESC
     """)).mappings().all()
+
+# is_isolated 判定用：全メンバーとスキル保有情報を一括ロード（dashboard.build_coverage と同じ）
+    users = db.execute(text("""
+        SELECT user_id, job_rank, job_type, kaonavi_member_code, is_on_leave
+        FROM users
+    """)).mappings().all()
+    skills = {}
+    for s in db.execute(text(
+        "SELECT kaonavi_member_code, skill_name FROM kaonavi_skills"
+    )).mappings():
+        skills.setdefault(s["kaonavi_member_code"], set()).add(s["skill_name"])
 
     return [
         {
@@ -40,6 +54,13 @@ def build_task_list(db) -> list[dict]:
             "risk_level": to_risk_level(r["risk_score"]),
             "required_skill": r["required_skill"],
             "estimated_monthly_hours": r["estimated_monthly_hours"],
+            # 対応A：属人業務（主担当以外に代替できる人が0人）かどうか。
+            # 判定は dashboard._can_handle をそのまま流用（ロジック統一）。
+            "is_isolated": not any(
+                _can_handle(u, r, skills)
+                and u["user_id"] != r["primary_owner_user_id"]
+                for u in users
+            ),
         }
         for r in rows
     ]
