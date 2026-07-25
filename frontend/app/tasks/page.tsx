@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { getTasks, getMembers } from "@/lib/tasks-api";
 import type { TaskRow, Member } from "@/lib/tasks-api";
 import { theme } from "@/lib/theme";
 import TaskListTable from "@/components/TaskListTable";
-import styles from "@/styles/dashboard.module.css"; // No.13で作成済みの共通スタイルを流用
+import Toast, { type ToastState } from "@/components/Toast";
+import styles from "@/styles/dashboard.module.css";
 
 export default function TasksPage() {
   const [tasks, setTasks] = useState<TaskRow[] | null>(null);
@@ -13,37 +14,40 @@ export default function TasksPage() {
   const [isFallback, setIsFallback] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastState>(null);
+
+  const load = useCallback(async () => {
+    setError(null);
+    try {
+      const [tasksRes, membersData] = await Promise.all([getTasks(), getMembers()]);
+      setTasks(tasksRes.data);
+      setIsFallback(tasksRes.isFallback);
+      setMembers(membersData);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "メンバー一覧の取得に失敗しました。バックエンドが起動しているか確認してください。"
+      );
+    }
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
-
-    async function load() {
+    (async () => {
       setLoading(true);
-      setError(null);
-      try {
-        const [tasksRes, membersData] = await Promise.all([getTasks(), getMembers()]);
-        if (cancelled) return;
-        setTasks(tasksRes.data);
-        setIsFallback(tasksRes.isFallback);
-        setMembers(membersData);
-      } catch (err) {
-        if (!cancelled) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : "メンバー一覧の取得に失敗しました。バックエンドが起動しているか確認してください。"
-          );
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    }
-
-    load();
+      await load();
+      if (!cancelled) setLoading(false);
+    })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [load]);
+
+  // 2026-07-25 こーちゃん申し送り③対応：承認後に一覧を再取得して最新状態を反映する
+  async function handleApproved() {
+    await load();
+  }
 
   if (loading) {
     return (
@@ -66,21 +70,27 @@ export default function TasksPage() {
       <div className={styles.hero}>
         <div className={styles.heroTitle}>業務リスト</div>
         <div className={styles.heroSubtitle}>
-          担当者別の業務一覧です。赤背景の業務は属人化リスクが高く、AI診断が行えます
+          左の線がついた業務は対応の優先度が高く、AI診断が行えます
         </div>
       </div>
 
       {isFallback && (
         <div className={styles.fallbackNotice}>
-          業務一覧APIにまだ接続できないため、確認用のダミーデータを表示しています
-          （No.10〜12完成後、自動的に実データに切り替わります）。
+          業務一覧APIに接続できないため、確認用のダミーデータを表示しています。
         </div>
       )}
 
       <div style={{ fontSize: 15, fontWeight: 600, color: theme.starbucksGreen, marginBottom: 12 }}>
         担当者別業務一覧
       </div>
-      <TaskListTable tasks={tasks} members={members} />
+      <TaskListTable
+        tasks={tasks}
+        members={members}
+        onApproved={handleApproved}
+        onToast={setToast}
+      />
+
+      <Toast toast={toast} onDismiss={() => setToast(null)} />
     </div>
   );
 }

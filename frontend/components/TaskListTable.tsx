@@ -2,25 +2,34 @@
 
 import { useMemo, useState } from "react";
 import type { TaskRow, Member, Proposal } from "@/lib/tasks-api";
-import { diagnoseMember } from "@/lib/tasks-api";
-import { theme, riskColor, riskLabel } from "@/lib/theme";
+import { diagnoseMember, isIsolatedOrHighRisk } from "@/lib/tasks-api";
+import { theme } from "@/lib/theme";
 import DiagnoseModal from "./DiagnoseModal";
+import type { ToastState } from "./Toast";
 
 type Props = {
   tasks: TaskRow[];
   members: Member[];
+  onApproved: () => void; // 承認後に呼び出し元へ「一覧を再取得して」と伝えるコールバック
+  onToast: (toast: ToastState) => void;
 };
 
-// 属人業務の暫定判定（No.19の属人業務判定APIが完成するまでの代用ロジック）
-// risk_level が high のタスクを「属人業務」として扱う
-function isIsolated(task: TaskRow): boolean {
-  return task.risk_level === "high";
+// 2026-07-25 こーちゃん申し送り①：表示ラベルの決定ロジック
+// is_isolated=true のときは risk_level に関わらず「属人・要対応」を優先表示する
+// （代替0人は、リスクスコア上の見た目のリスクレベルによらず常に緊急扱いにするため）
+function statusLabel(task: TaskRow): { text: string; color: string } {
+  if (task.is_isolated) {
+    return { text: "属人・要対応", color: "#b5843a" };
+  }
+  if (task.risk_level === "high") return { text: "要対応", color: "#8a6d3b" };
+  if (task.risk_level === "mid") return { text: "要確認", color: "#b5a06a" };
+  return { text: "順調", color: "rgba(0,0,0,0.4)" };
 }
 
-export default function TaskListTable({ tasks, members }: Props) {
+export default function TaskListTable({ tasks, members, onApproved, onToast }: Props) {
   const [ownerFilter, setOwnerFilter] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState("");
-  const [diagnosing, setDiagnosingUserId] = useState<string | null>(null);
+  const [diagnosingUserId, setDiagnosingUserId] = useState<string | null>(null);
   const [diagnoseError, setDiagnoseError] = useState<string | null>(null);
   const [activeProposal, setActiveProposal] = useState<{
     proposal: Proposal;
@@ -56,9 +65,14 @@ export default function TaskListTable({ tasks, members }: Props) {
     }
   }
 
+  function handleApproved() {
+    setActiveProposal(null);
+    onToast({ message: "配置プランを承認しました", variant: "success" });
+    onApproved(); // 呼び出し元（app/tasks/page.tsx）で一覧を再取得してもらう
+  }
+
   return (
     <div>
-      {/* 検索・絞り込みUI（No.21） */}
       <div style={{ display: "flex", gap: 10, marginBottom: 16 }}>
         <input
           type="text"
@@ -98,7 +112,6 @@ export default function TaskListTable({ tasks, members }: Props) {
         </div>
       )}
 
-      {/* 業務一覧テーブル */}
       <div
         style={{
           background: "#fff",
@@ -110,7 +123,7 @@ export default function TaskListTable({ tasks, members }: Props) {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "2fr 1.2fr 1fr 0.8fr 0.8fr",
+            gridTemplateColumns: "2fr 1.2fr 1fr 0.9fr 0.8fr",
             padding: "10px 18px",
             fontSize: 12,
             color: theme.textSecondary,
@@ -120,22 +133,27 @@ export default function TaskListTable({ tasks, members }: Props) {
           <div>業務名</div>
           <div>担当者</div>
           <div>部署</div>
-          <div>リスク</div>
+          <div>状態</div>
           <div></div>
         </div>
 
         {filteredTasks.map((task, i) => {
-          const isolated = isIsolated(task);
+          const flagged = isIsolatedOrHighRisk(task);
+          const status = statusLabel(task);
           return (
             <div
               key={task.task_id}
-              title={`リスクスコア ${task.risk_score} = 影響度 × 引き継ぎ難易度`}
+              title={
+                task.is_isolated
+                  ? `代われる人が0人の属人業務です（リスクスコア ${task.risk_score}）`
+                  : `リスクスコア ${task.risk_score} = 影響度 × 引き継ぎ難易度`
+              }
               style={{
                 display: "grid",
-                gridTemplateColumns: "2fr 1.2fr 1fr 0.8fr 0.8fr",
+                gridTemplateColumns: "2fr 1.2fr 1fr 0.9fr 0.8fr",
                 alignItems: "center",
                 padding: "12px 18px",
-                background: isolated ? "#fce8e6" : "transparent",
+                borderLeft: `3px solid ${flagged ? "#b5843a" : "transparent"}`,
                 borderBottom:
                   i < filteredTasks.length - 1 ? `1px solid ${theme.border}` : "none",
               }}
@@ -156,25 +174,14 @@ export default function TaskListTable({ tasks, members }: Props) {
               <div style={{ fontSize: 13, color: theme.textSecondary }}>
                 {task.department ?? "—"}
               </div>
-              <div>
-                <span
-                  style={{
-                    fontSize: 11,
-                    fontWeight: 600,
-                    borderRadius: 50,
-                    padding: "3px 10px",
-                    color: task.risk_level === "high" ? "#fff" : theme.textPrimary,
-                    background: riskColor(task.risk_level),
-                  }}
-                >
-                  {riskLabel(task.risk_level)}
-                </span>
+              <div style={{ fontSize: 12, fontWeight: 600, color: status.color }}>
+                {status.text}
               </div>
               <div>
-                {isolated && (
+                {flagged && (
                   <button
                     onClick={() => handleDiagnose(task)}
-                    disabled={diagnosing === task.primary_owner_user_id}
+                    disabled={diagnosingUserId === task.primary_owner_user_id}
                     style={{
                       background: theme.greenAccent,
                       color: "#fff",
@@ -184,10 +191,10 @@ export default function TaskListTable({ tasks, members }: Props) {
                       fontSize: 12,
                       fontWeight: 600,
                       whiteSpace: "nowrap",
-                      opacity: diagnosing === task.primary_owner_user_id ? 0.6 : 1,
+                      opacity: diagnosingUserId === task.primary_owner_user_id ? 0.6 : 1,
                     }}
                   >
-                    {diagnosing === task.primary_owner_user_id ? "診断中…" : "AI診断"}
+                    {diagnosingUserId === task.primary_owner_user_id ? "診断中…" : "AI診断"}
                   </button>
                 )}
               </div>
@@ -208,7 +215,8 @@ export default function TaskListTable({ tasks, members }: Props) {
           members={members}
           targetUserName={activeProposal.targetUserName}
           onClose={() => setActiveProposal(null)}
-          onApproved={() => setActiveProposal(null)}
+          onApproved={handleApproved}
+          tasks={tasks}
         />
       )}
     </div>

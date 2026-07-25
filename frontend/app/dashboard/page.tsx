@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { getCoverage, getMembers } from "@/lib/api";
 import type { CoverageResponse, MembersResponse } from "@/lib/api";
 import { theme, riskColor } from "@/lib/theme";
@@ -16,32 +16,34 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const load = useCallback(async () => {
+    setError(null);
+    try {
+      const [coverageRes, membersRes] = await Promise.all([getCoverage(), getMembers()]);
+      setCoverage(coverageRes.data);
+      setMembers(membersRes.data);
+      setIsFallback(coverageRes.isFallback || membersRes.isFallback);
+    } catch {
+      setError("データの取得に失敗しました。時間をおいて再度お試しください。");
+    }
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
-
-    async function load() {
+    (async () => {
       setLoading(true);
-      setError(null);
-      try {
-        const [coverageRes, membersRes] = await Promise.all([getCoverage(), getMembers()]);
-        if (cancelled) return;
-        setCoverage(coverageRes.data);
-        setMembers(membersRes.data);
-        setIsFallback(coverageRes.isFallback || membersRes.isFallback);
-      } catch (err) {
-        if (!cancelled) {
-          setError("データの取得に失敗しました。時間をおいて再度お試しください。");
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    }
-
-    load();
+      await load();
+      if (!cancelled) setLoading(false);
+    })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [load]);
+
+  // 2026-07-25 こーちゃん申し送り③対応：ダッシュボード側でも承認後に再取得する
+  async function handleApproved() {
+    await load();
+  }
 
   if (loading) {
     return (
@@ -113,7 +115,7 @@ export default function DashboardPage() {
         <MemberRiskBarChart members={members.members} />
       </div>
 
-      <MemberTable members={members.members} />
+      <MemberTable members={members.members} onApproved={handleApproved} />
     </div>
   );
 }

@@ -4,9 +4,7 @@ const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
 
 // ============================================================
-// 業務一覧（No.10〜12・19が完成するまでのダミーデータ）
-// tasks テーブル（schema.sql）に準拠
-// TODO: No.19「属人業務判定API」完成後、is_isolated はAPIレスポンスの値に差し替える
+// 業務一覧（GET /api/tasks：No.19完成済み、こーちゃん 2026-07-25申し送り）
 // ============================================================
 export type TaskRow = {
   task_id: string;
@@ -16,11 +14,17 @@ export type TaskRow = {
   primary_owner_name: string;
   department: string | null;
   risk_score: number; // impact_score × handover_difficulty_score（1〜25）
-  risk_level: RiskLevel; // "high" | "mid" | "low"（schema上は日本語だがフロントではRiskLevelに統一）
+  risk_level: RiskLevel; // "high" | "mid" | "low"
   required_skill: string | null;
   estimated_monthly_hours: number | null;
+  // 2026-07-25 こーちゃん申し送り①対応：
+  // 「代われる人が0人＝属人業務」かどうかのフラグ。カバー率計算の代替可能人数を流用して算出。
+  // risk_level（影響度×引き継ぎ難易度）だけでは拾えない「代替0人」業務を拾うために追加。
+  is_isolated: boolean;
 };
 
+// 表示用のダミーデータ（GET /api/tasks が使えない場合のフォールバック用）
+// 議事録作成のように risk_level は mid/low でも is_isolated=true のケースを含めている
 const DUMMY_TASKS: TaskRow[] = [
   {
     task_id: "t1",
@@ -33,6 +37,7 @@ const DUMMY_TASKS: TaskRow[] = [
     risk_level: "high",
     required_skill: "Excel集計・レポーティング",
     estimated_monthly_hours: 8,
+    is_isolated: true,
   },
   {
     task_id: "t2",
@@ -45,18 +50,20 @@ const DUMMY_TASKS: TaskRow[] = [
     risk_level: "high",
     required_skill: "顧客折衝",
     estimated_monthly_hours: 12,
+    is_isolated: false, // リスクは高いが代替要員はいる想定（例：取締役会運営タイプ）
   },
   {
     task_id: "t3",
-    task_name: "社内部門間調整業務",
-    task_category: "社内調整",
+    task_name: "役員会議の議事録作成",
+    task_category: "秘書業務",
     primary_owner_user_id: "u1",
     primary_owner_name: "田中 花子",
     department: "営業部",
-    risk_score: 14,
+    risk_score: 10, // risk_levelだけならmid
     risk_level: "mid",
-    required_skill: "他部署連携",
-    estimated_monthly_hours: 6,
+    required_skill: "議事録作成スキル",
+    estimated_monthly_hours: 4,
+    is_isolated: true, // 代替0人のため、is_isolatedでhighlight対象になる
   },
   {
     task_id: "t4",
@@ -69,6 +76,7 @@ const DUMMY_TASKS: TaskRow[] = [
     risk_level: "low",
     required_skill: null,
     estimated_monthly_hours: 3,
+    is_isolated: false,
   },
   {
     task_id: "t5",
@@ -81,6 +89,7 @@ const DUMMY_TASKS: TaskRow[] = [
     risk_level: "low",
     required_skill: "会計ツール操作",
     estimated_monthly_hours: 2,
+    is_isolated: false,
   },
 ];
 
@@ -91,9 +100,15 @@ export async function getTasks(): Promise<{ data: TaskRow[]; isFallback: boolean
     const data = (await res.json()) as TaskRow[];
     return { data, isFallback: false };
   } catch (err) {
-    console.warn("[Takusu] /api/tasks 未実装のため、ダミーデータで表示します。", err);
+    console.warn("[Takusu] /api/tasks の取得に失敗。ダミーデータで表示します。", err);
     return { data: DUMMY_TASKS, isFallback: true };
   }
+}
+
+// 2026-07-25 こーちゃん申し送り①対応：
+// 赤背景／AI診断ボタンの対象判定を「risk_level=="high" OR is_isolated==true」のORにする
+export function isIsolatedOrHighRisk(task: Pick<TaskRow, "risk_level" | "is_isolated">): boolean {
+  return task.risk_level === "high" || task.is_isolated === true;
 }
 
 // ============================================================
@@ -112,8 +127,6 @@ export async function getMembers(): Promise<Member[]> {
 
 // ============================================================
 // AI配置提案（実在API： POST /api/members/{user_id}/diagnose）
-// レスポンス型はOpenAPI上未定義のため、schema.sqlのproposals/proposal_itemsから推測。
-// 実際に叩いてみて形が違う場合は、この型定義だけ直せば良いようにしています。
 // ============================================================
 export type ProposalItem = {
   item_id: string;
@@ -142,7 +155,14 @@ export async function diagnoseMember(userId: string): Promise<Proposal> {
   const res = await fetch(`${API_BASE_URL}/api/members/${userId}/diagnose`, {
     method: "POST",
   });
-  if (!res.ok) throw new Error(`AI診断に失敗しました (${res.status})`);
+  if (!res.ok) {
+    // こーちゃん申し送り①：存在しないuser_idだと現状500になる（改善予定・受注班対応中）
+    throw new Error(
+      res.status === 500
+        ? "AI診断に失敗しました（対象ユーザーが見つからない可能性があります）"
+        : `AI診断に失敗しました (${res.status})`
+    );
+  }
   return res.json();
 }
 
@@ -169,7 +189,6 @@ export async function approveProposal(proposalId: string): Promise<void> {
   if (!res.ok) throw new Error(`承認に失敗しました (${res.status})`);
 }
 
-// tasks.risk_level ("高"/"中"/"低" 等バックエンドの表現に幅がある場合の変換ヘルパー
 export function normalizeRiskLevel(raw: string): RiskLevel {
   if (raw === "high" || raw === "高" || raw === "高リスク") return "high";
   if (raw === "mid" || raw === "中" || raw === "中リスク") return "mid";
