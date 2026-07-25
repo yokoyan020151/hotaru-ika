@@ -6,6 +6,7 @@ import type { TaskRow, Member } from "@/lib/tasks-api";
 import { theme } from "@/lib/theme";
 import TaskListTable from "@/components/TaskListTable";
 import Toast, { type ToastState } from "@/components/Toast";
+import AppShell from "@/components/AppShell";
 import styles from "@/styles/dashboard.module.css";
 
 export default function TasksPage() {
@@ -44,53 +45,58 @@ export default function TasksPage() {
     };
   }, [load]);
 
-  // 2026-07-25 こーちゃん申し送り③対応：承認後に一覧を再取得して最新状態を反映する
   async function handleApproved() {
     await load();
   }
 
   if (loading) {
     return (
-      <div className={styles.page}>
-        <div className={styles.loadingState}>読み込み中です…</div>
-      </div>
+      <AppShell>
+        <div className={styles.page}>
+          <div className={styles.loadingState}>読み込み中です…</div>
+        </div>
+      </AppShell>
     );
   }
 
   if (error || !tasks) {
     return (
-      <div className={styles.page}>
-        <div className={styles.errorState}>{error ?? "データを表示できませんでした。"}</div>
-      </div>
+      <AppShell>
+        <div className={styles.page}>
+          <div className={styles.errorState}>{error ?? "データを表示できませんでした。"}</div>
+        </div>
+      </AppShell>
     );
   }
 
   return (
-    <div className={styles.page}>
-      <div className={styles.hero}>
-        <div className={styles.heroTitle}>業務リスト</div>
-        <div className={styles.heroSubtitle}>
-          左の線がついた業務は対応の優先度が高く、AI診断が行えます
+    <AppShell>
+      <div className={styles.page}>
+        <div className={styles.hero}>
+          <div className={styles.heroTitle}>業務リスト</div>
+          <div className={styles.heroSubtitle}>
+            左の線がついた業務は対応の優先度が高く、AI診断が行えます
+          </div>
         </div>
-      </div>
 
-      {isFallback && (
-        <div className={styles.fallbackNotice}>
-          業務一覧APIに接続できないため、確認用のダミーデータを表示しています。
+        {isFallback && (
+          <div className={styles.fallbackNotice}>
+            業務一覧APIに接続できないため、確認用のダミーデータを表示しています。
+          </div>
+        )}
+
+        <div style={{ fontSize: 15, fontWeight: 600, color: theme.starbucksGreen, marginBottom: 12 }}>
+          担当者別業務一覧
         </div>
-      )}
+        <TaskListTable
+          tasks={tasks}
+          members={members}
+          onApproved={handleApproved}
+          onToast={setToast}
+        />
 
-      <div style={{ fontSize: 15, fontWeight: 600, color: theme.starbucksGreen, marginBottom: 12 }}>
-        担当者別業務一覧
+        <Toast toast={toast} onDismiss={() => setToast(null)} />
       </div>
-      <TaskListTable
-        tasks={tasks}
-        members={members}
-        onApproved={handleApproved}
-        onToast={setToast}
-      />
-
-      <Toast toast={toast} onDismiss={() => setToast(null)} />
-    </div>
+    </AppShell>
   );
 }
