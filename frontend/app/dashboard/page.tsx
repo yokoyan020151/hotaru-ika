@@ -5,8 +5,8 @@ import { getCoverage, getMembers } from "@/lib/api";
 import type { CoverageResponse, MembersResponse } from "@/lib/api";
 import { theme, riskColor } from "@/lib/theme";
 import CoverageDonutChart from "@/components/CoverageDonutChart";
-import MemberRiskBarChart from "@/components/MemberRiskBarChart";
 import MemberTable from "@/components/MemberTable";
+import AppShell from "@/components/AppShell";
 import styles from "@/styles/dashboard.module.css";
 
 export default function DashboardPage() {
@@ -42,75 +42,86 @@ export default function DashboardPage() {
 
   if (loading) {
     return (
-      <div className={styles.page}>
-        <div className={styles.loadingState}>読み込み中です…</div>
-      </div>
+      <AppShell>
+        <div className={styles.page}>
+          <div className={styles.loadingState}>読み込み中です…</div>
+        </div>
+      </AppShell>
     );
   }
 
   if (error || !coverage || !members) {
     return (
-      <div className={styles.page}>
-        <div className={styles.errorState}>{error ?? "データを表示できませんでした。"}</div>
-      </div>
+      <AppShell>
+        <div className={styles.page}>
+          <div className={styles.errorState}>{error ?? "データを表示できませんでした。"}</div>
+        </div>
+      </AppShell>
     );
   }
 
   return (
-    <div className={styles.page}>
-      <div className={styles.hero}>
-        <div className={styles.heroTitle}>こんにちは、田中さん</div>
-        <div className={styles.heroSubtitle}>チームの引き継ぎ状況を確認しましょう</div>
-      </div>
-
-      {isFallback && (
-        <div className={styles.fallbackNotice}>
-          バックエンドAPIに接続できなかったため、確認用のダミーデータを表示しています。
-        </div>
-      )}
-
-      <div className={styles.summaryGrid}>
-        <div className={styles.card} style={{ display: "flex", alignItems: "center", gap: 20 }}>
-          <CoverageDonutChart coverageRate={coverage.coverage_rate} />
-          <div>
-            <div style={{ fontSize: 13, color: theme.textSecondary, marginBottom: 4 }}>
-              チーム全体の業務カバー率
-            </div>
-            <div style={{ fontSize: 12, color: theme.textSecondary }}>
-              バックアップ体制ありの業務比率
-            </div>
-          </div>
+    <AppShell>
+      <div className={styles.page}>
+        <div className={styles.hero} style={{ position: "relative", overflow: "hidden" }}>
+          <svg
+            viewBox="0 0 220 120"
+            style={{ position: "absolute", right: 0, bottom: 0, width: 220, height: 120, pointerEvents: "none" }}
+            aria-hidden="true"
+          >
+            <circle cx="190" cy="90" r="14" fill="none" stroke="rgba(255,255,255,0.28)" strokeWidth="1.8" />
+            <circle cx="190" cy="90" r="30" fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="1.8" />
+            <circle cx="190" cy="90" r="46" fill="none" stroke="rgba(255,255,255,0.16)" strokeWidth="1.8" />
+            <circle cx="190" cy="90" r="62" fill="none" stroke="rgba(255,255,255,0.10)" strokeWidth="1.8" />
+          </svg>
+          <div style={{ position: "relative" }} className={styles.heroTitle}>こんにちは、田中さん</div>
+          <div style={{ position: "relative" }} className={styles.heroSubtitle}>チームの引き継ぎ状況を確認しましょう</div>
         </div>
 
-        <div className={styles.card}>
-          <div style={{ fontSize: 13, color: theme.textSecondary, marginBottom: 8 }}>
-            チームリスクスコア
+        {isFallback && (
+          <div className={styles.fallbackNotice}>
+            バックエンドAPIに接続できなかったため、確認用のダミーデータを表示しています。
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <div
-              style={{
-                width: 16,
-                height: 16,
-                borderRadius: "50%",
-                background: riskColor(coverage.risk_level),
-              }}
-            />
-            <div style={{ fontSize: 22, fontWeight: 600, color: theme.textPrimary }}>
-              {coverage.risk_label}
+        )}
+
+        <div className={styles.summaryGrid}>
+          <div className={styles.card} style={{ display: "flex", alignItems: "center", gap: 20 }}>
+            <CoverageDonutChart coverageRate={coverage.coverage_rate} />
+            <div>
+              <div style={{ fontSize: 13, color: theme.textSecondary, marginBottom: 4 }}>
+                チーム全体の業務カバー率
+              </div>
+              <div style={{ fontSize: 12, color: theme.textSecondary }}>
+                バックアップ体制ありの業務比率
+              </div>
             </div>
           </div>
-          <div style={{ fontSize: 12, color: theme.textSecondary, marginTop: 8 }}>
-            {coverage.flagged_member_count}名の業務に偏りがあります
+
+          <div className={styles.card}>
+            <div style={{ fontSize: 13, color: theme.textSecondary, marginBottom: 8 }}>
+              チームリスクスコア
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <div
+                style={{
+                  width: 16,
+                  height: 16,
+                  borderRadius: "50%",
+                  background: riskColor(coverage.risk_level),
+                }}
+              />
+              <div style={{ fontSize: 22, fontWeight: 600, color: theme.textPrimary }}>
+                {coverage.risk_label}
+              </div>
+            </div>
+            <div style={{ fontSize: 12, color: theme.textSecondary, marginTop: 8 }}>
+              {coverage.flagged_member_count}名の業務に偏りがあります
+            </div>
           </div>
         </div>
-      </div>
 
-      <div className={styles.card} style={{ marginBottom: 24 }}>
-        <div className={styles.cardTitleGreen}>業務棚卸の進捗（メンバー別）</div>
-        <MemberRiskBarChart members={members.members} />
+        <MemberTable members={members.members} />
       </div>
-
-      <MemberTable members={members.members} />
-    </div>
+    </AppShell>
   );
 }

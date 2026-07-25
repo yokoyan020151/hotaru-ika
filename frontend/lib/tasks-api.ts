@@ -195,4 +195,10 @@ export function normalizeRiskLevel(raw: string): RiskLevel {
   return "low";
 }
 
+// デモ用：seed.pyを再実行してデータを初期状態に戻す（バックエンド既存API POST /api/dev/reset）
+export async function resetDemoData(): Promise<void> {
+  const res = await fetch(`${API_BASE_URL}/api/dev/reset`, { method: "POST" });
+  if (!res.ok) throw new Error(`リセットに失敗しました (${res.status})`);
+}
+
 export { theme };
