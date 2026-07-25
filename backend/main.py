@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from routers.proposals import router as proposals_router
 from routers.dashboard import router as dashboard_router
+from routers.tasks import router as tasks_router
 
 
 app = FastAPI()
@@ -26,3 +27,4 @@ def read_root():
 
 #APIを2本実装
 app.include_router(dashboard_router)
+app.include_router(tasks_router)
