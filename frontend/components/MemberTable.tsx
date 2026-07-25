@@ -1,6 +1,10 @@
 "use client";
 
+<<<<<<< HEAD
+import Link from "next/link";
+=======
 import { useState } from "react";
+>>>>>>> origin/main
 import { theme, riskColor, riskLabel } from "@/lib/theme";
 import type { MemberSummary } from "@/lib/api";
 import { getMembers, diagnoseMember } from "@/lib/tasks-api";
@@ -14,6 +18,19 @@ type Props = {
   onApproved?: () => void; // 承認後に呼び出し元でダッシュボードを再取得したい場合に渡す
 };
 
+<<<<<<< HEAD
+// 行をクリックすると個人詳細画面（/members/[id]）に遷移する。
+// AI診断はそちらの画面に集約したので、ここにはボタンを置かない。
+export default function MemberTable({ members }: Props) {
+  return (
+    <div className={styles.card}>
+      <div className={styles.cardTitleGreen}>
+        メンバー別状況
+        <span style={{ fontWeight: 400, color: theme.textSecondary, fontSize: 12, marginLeft: 8 }}>
+          クリックして詳細へ
+        </span>
+      </div>
+=======
 // 2026-07-25 こーちゃん申し送り②（No.29）対応：
 // /dashboard のメンバー一覧からもAI診断に入れるようにする。
 // /tasks 側（TaskListTable.tsx）と同じ DiagnoseModal をここでも呼び出す。
@@ -64,13 +81,18 @@ export default function MemberTable({ members, onApproved }: Props) {
         </div>
       )}
 
+>>>>>>> origin/main
       <div>
         {members.map((m, i) => (
-          <div
+          <Link
             key={m.member_id}
+            href={`/members/${m.member_id}`}
             className={styles.memberRow}
             style={{
               borderBottom: i < members.length - 1 ? `1px solid ${theme.border}` : "none",
+              textDecoration: "none",
+              color: "inherit",
+              cursor: "pointer",
             }}
           >
             <div className={styles.avatar}>{m.name.charAt(0)}</div>
@@ -101,6 +123,10 @@ export default function MemberTable({ members, onApproved }: Props) {
                 flexShrink: 0,
               }}
             />
+<<<<<<< HEAD
+            <div style={{ marginLeft: 8, color: theme.textSecondary, flexShrink: 0 }}>›</div>
+          </Link>
+=======
             <div style={{ marginLeft: 12, width: 76, flexShrink: 0, textAlign: "right" }}>
               {m.risk_level === "high" && (
                 <button
@@ -123,6 +149,7 @@ export default function MemberTable({ members, onApproved }: Props) {
               )}
             </div>
           </div>
+>>>>>>> origin/main
         ))}
       </div>
 

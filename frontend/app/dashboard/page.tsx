@@ -39,11 +39,14 @@ export default function DashboardPage() {
       cancelled = true;
     };
   }, [load]);
+<<<<<<< HEAD
+=======
 
   // 2026-07-25 こーちゃん申し送り③対応：ダッシュボード側でも承認後に再取得する
   async function handleApproved() {
     await load();
   }
+>>>>>>> origin/main
 
   if (loading) {
     return (

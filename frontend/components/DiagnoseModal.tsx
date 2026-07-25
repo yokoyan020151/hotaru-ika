@@ -46,6 +46,16 @@ export default function DiagnoseModal({
     return map;
   }, [tasks]);
 
+<<<<<<< HEAD
+  // task_id -> 業務名 の早見表（無ければUUIDのままフォールバック表示）
+  const taskNameById = useMemo(() => {
+    const map = new Map<string, string>();
+    tasks?.forEach((t) => map.set(t.task_id, t.task_name));
+    return map;
+  }, [tasks]);
+
+=======
+>>>>>>> origin/main
   // 2026-07-25 「担当者を変えると負荷が動く」表示：
   // items（引き継ぎ先の割り当て状況）が変わるたびに、担当者ごとの合計を再計算する。
   // hoursByTaskIdが引けない業務は「1件=1」として件数ベースにフォールバックする。
@@ -169,7 +179,7 @@ export default function DiagnoseModal({
               }}
             >
               <div style={{ flex: 1.4, fontSize: 13, color: theme.textPrimary }}>
-                {item.task_id}
+                {taskNameById.get(item.task_id) ?? item.task_id}
                 {item.needs_training && (
                   <span
                     style={{
