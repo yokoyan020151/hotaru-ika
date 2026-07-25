@@ -1,3 +1,6 @@
+"use client";
+
+import Link from "next/link";
 import { theme, riskColor, riskLabel } from "@/lib/theme";
 import type { MemberSummary } from "@/lib/api";
 import styles from "@/styles/dashboard.module.css";
@@ -6,17 +9,28 @@ type Props = {
   members: MemberSummary[]; // 固定順（並び替えなし）で渡すこと
 };
 
+// 行をクリックすると個人詳細画面（/members/[id]）に遷移する。
+// AI診断はそちらの画面に集約したので、ここにはボタンを置かない。
 export default function MemberTable({ members }: Props) {
   return (
     <div className={styles.card}>
-      <div className={styles.cardTitleGreen}>メンバー別状況</div>
+      <div className={styles.cardTitleGreen}>
+        メンバー別状況
+        <span style={{ fontWeight: 400, color: theme.textSecondary, fontSize: 12, marginLeft: 8 }}>
+          クリックして詳細へ
+        </span>
+      </div>
       <div>
         {members.map((m, i) => (
-          <div
+          <Link
             key={m.member_id}
+            href={`/members/${m.member_id}`}
             className={styles.memberRow}
             style={{
               borderBottom: i < members.length - 1 ? `1px solid ${theme.border}` : "none",
+              textDecoration: "none",
+              color: "inherit",
+              cursor: "pointer",
             }}
           >
             <div className={styles.avatar}>{m.name.charAt(0)}</div>
@@ -47,7 +61,8 @@ export default function MemberTable({ members }: Props) {
                 flexShrink: 0,
               }}
             />
-          </div>
+            <div style={{ marginLeft: 8, color: theme.textSecondary, flexShrink: 0 }}>›</div>
+          </Link>
         ))}
       </div>
     </div>
