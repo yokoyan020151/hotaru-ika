@@ -5,13 +5,14 @@ import Link from "next/link";
 import { getTasks, getMembers, isIsolatedOrHighRisk } from "@/lib/tasks-api";
 import type { TaskRow, Member } from "@/lib/tasks-api";
 import { theme } from "@/lib/theme";
+import { avatarIcon, avatarBg } from "@/lib/avatar";
 import AppShell from "@/components/AppShell";
 import Breadcrumb from "@/components/Breadcrumb";
 import styles from "@/styles/dashboard.module.css";
 
 function statusLabel(task: TaskRow): { text: string; color: string } {
   if (task.is_isolated) return { text: "属人・要対応", color: "#b5843a" };
-  if (task.risk_level === "high") return { text: "要対応", color: "#8a6d3b" };
+  if (task.risk_level === "high") return { text: "リスク高", color: "#8a6d3b" };
   if (task.risk_level === "mid") return { text: "要確認", color: "#b5a06a" };
   return { text: "順調", color: "rgba(0,0,0,0.4)" };
 }
@@ -119,16 +120,14 @@ export default function MemberDetailPage({
                 width: 52,
                 height: 52,
                 borderRadius: "50%",
-                background: "#faf2e4",
+                background: avatarBg(userId),
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                fontSize: 18,
-                fontWeight: 600,
-                color: "#8a6d3b",
+                fontSize: 22,
               }}
             >
-              {memberName.charAt(0)}
+              {avatarIcon(userId)}
             </div>
             <div>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>

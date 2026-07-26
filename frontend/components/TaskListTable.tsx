@@ -21,7 +21,7 @@ function statusLabel(task: TaskRow): { text: string; color: string } {
   if (task.is_isolated) {
     return { text: "属人・要対応", color: "#b5843a" };
   }
-  if (task.risk_level === "high") return { text: "要対応", color: "#8a6d3b" };
+  if (task.risk_level === "high") return { text: "リスク高", color: "#8a6d3b" };
   if (task.risk_level === "mid") return { text: "要確認", color: "#b5a06a" };
   return { text: "順調", color: "rgba(0,0,0,0.4)" };
 }
