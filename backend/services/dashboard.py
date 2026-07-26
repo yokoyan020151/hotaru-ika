@@ -52,7 +52,7 @@ MIN_BACKUP_COUNT = 1   # 何人代替がいれば「カバー済み」とする�
 def build_coverage(db) -> dict:
     users = db.execute(text("""
         SELECT user_id, name, job_rank, job_type, employment_type,
-               kaonavi_member_code, is_on_leave
+               kaonavi_member_code, jobcan_employee_code, is_on_leave
         FROM users
     """)).mappings().all()
 
@@ -78,6 +78,31 @@ def build_coverage(db) -> dict:
 
     coverage_rate = round(covered / len(tasks) * 100) if tasks else 0
 
+    # --- ① チーム総稼働余力 & 時短勤務者（allocation.py と同じ定義）---
+    FULLTIME_EXTRA_HOURS = 40
+    SHORT_TIME_TYPES = ("時短", "育短")
+
+    latest_ym = db.execute(text(
+        "SELECT MAX(year_month) AS ym FROM jobcan_working_hours"
+    )).scalar()
+
+    team_remaining = 0.0
+    short_time_names = []
+    for u in users:
+        jc = db.execute(text("""
+            SELECT scheduled_work_hours, actual_work_hours
+            FROM jobcan_working_hours
+            WHERE jobcan_employee_code = :c AND year_month = :ym
+        """), {"c": u["jobcan_employee_code"], "ym": latest_ym}).mappings().first()
+        if not jc:
+            continue
+        extra = 0 if u["employment_type"] in SHORT_TIME_TYPES else FULLTIME_EXTRA_HOURS
+        standard = float(jc["scheduled_work_hours"]) + extra
+        actual = float(jc["actual_work_hours"])
+        team_remaining += standard - actual
+        if u["employment_type"] in SHORT_TIME_TYPES:
+            short_time_names.append(u["name"])
+
     # カバー率が高いほど安全なので、リスクレベルは反転させる
     if coverage_rate >= 80:
         risk_level = "low"
@@ -95,6 +120,9 @@ def build_coverage(db) -> dict:
         "risk_level": risk_level,
         "risk_label": to_risk_label(risk_level),
         "flagged_member_count": flagged,
+        "team_remaining_hours": round(team_remaining),
+        "short_time_member_count": len(short_time_names),
+        "short_time_member_names": short_time_names,
     }
 
 
