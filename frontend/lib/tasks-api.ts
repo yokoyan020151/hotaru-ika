@@ -140,6 +140,19 @@ export type ProposalItem = {
   capacity_snapshot: number | null;
 };
 
+// 2026-07-27 こーちゃん確認済み：POST /diagnose のレスポンスに追加された、
+// メンバー別の配置後稼働状況。utilization_rate = (実労働 + 今回の割当) / 標準稼働 × 100
+export type LoadSummaryItem = {
+  user_id: string;
+  utilization_rate: number; // 配置後の稼働率(%)。例: 98
+  over_capacity: boolean; // utilization_rate > 100
+  // TODO: こーちゃんに確認中。担当者を選び直すたびにフロントで稼働率を再計算するには、
+  // 「標準稼働時間」と「今回の診断による割当を含まないベースの実労働時間」が必要。
+  // 未確定のためoptionalにしており、値が無い場合は初期のutilization_rateを据え置き表示する。
+  standard_hours?: number;
+  base_actual_hours?: number;
+};
+
 export type Proposal = {
   proposal_id: string;
   target_user_id: string;
@@ -149,6 +162,7 @@ export type Proposal = {
   created_at: string | null;
   approved_at: string | null;
   items: ProposalItem[];
+  load_summary: LoadSummaryItem[];
 };
 
 export async function diagnoseMember(userId: string): Promise<Proposal> {

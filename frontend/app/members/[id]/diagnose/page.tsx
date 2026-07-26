@@ -10,7 +10,7 @@ import {
   approveProposal,
 } from "@/lib/tasks-api";
 import type { TaskRow, Member, Proposal } from "@/lib/tasks-api";
-import { theme } from "@/lib/theme";
+import { theme, utilizationColor } from "@/lib/theme";
 import AppShell from "@/components/AppShell";
 import Breadcrumb from "@/components/Breadcrumb";
 import { CheckCircleIcon, MailIcon, InfoIcon, ArrowRightIcon } from "@/components/Icon";
@@ -83,21 +83,54 @@ export default function DiagnosePage({
     return map;
   }, [tasks]);
 
+  const loadSummaryByUser = useMemo(() => {
+    const map = new Map<string, Proposal["load_summary"][number]>();
+    (proposal?.load_summary ?? []).forEach((s) => map.set(s.user_id, s));
+    return map;
+  }, [proposal]);
+
+  // 2026-07-27変更：バーの基準を時間(hours)→稼働率(%)に変更。
+  // 担当者を選び直すたびに変動するよう、itemsの現在の割当からフロントで都度再計算する。
+  // load_summaryにstandard_hours/base_actual_hoursがあれば正確に再計算し、
+  // 無ければ診断時点のutilization_rateを据え置きで表示する（こーちゃん確認待ち）。
   const workloadByAssignee = useMemo(() => {
-    const totals = new Map<string, { hours: number; count: number; hasHours: boolean }>();
+    const assignedHoursByUser = new Map<string, number>();
     for (const item of items) {
-      const hours = hoursByTaskId.get(item.task_id);
-      const current = totals.get(item.assignee_user_id) ?? { hours: 0, count: 0, hasHours: false };
-      totals.set(item.assignee_user_id, {
-        hours: current.hours + (hours ?? 0),
-        count: current.count + 1,
-        hasHours: current.hasHours || hours != null,
-      });
+      const hours = hoursByTaskId.get(item.task_id) ?? 0;
+      assignedHoursByUser.set(
+        item.assignee_user_id,
+        (assignedHoursByUser.get(item.assignee_user_id) ?? 0) + hours
+      );
     }
-    return Array.from(totals.entries())
-      .map(([id, v]) => ({ userId: id, name: memberName(members, id), ...v }))
-      .sort((a, b) => (b.hasHours ? b.hours : b.count) - (a.hasHours ? a.hours : a.count));
-  }, [items, hoursByTaskId, members]);
+
+    return Array.from(assignedHoursByUser.keys())
+      .map((userId) => {
+        const summary = loadSummaryByUser.get(userId);
+        const assignedHours = assignedHoursByUser.get(userId) ?? 0;
+
+        if (summary?.standard_hours != null && summary?.base_actual_hours != null) {
+          const totalHours = summary.base_actual_hours + assignedHours;
+          const rate = Math.round((totalHours / summary.standard_hours) * 100);
+          return {
+            userId,
+            name: memberName(members, userId),
+            utilizationRate: rate,
+            overCapacity: rate > 100,
+          };
+        }
+
+        return {
+          userId,
+          name: memberName(members, userId),
+          utilizationRate: summary?.utilization_rate ?? 0,
+          overCapacity: summary?.over_capacity ?? false,
+        };
+      })
+      .sort((a, b) => b.utilizationRate - a.utilizationRate);
+  }, [items, hoursByTaskId, loadSummaryByUser, members]);
+
+  // バーのスケール上限：100%ラインが端に張り付かないよう、実際の値より少し広めに取る
+  const workloadScaleMax = Math.max(120, ...workloadByAssignee.map((r) => r.utilizationRate), 100);
 
   async function handleAssigneeChange(itemId: string, newAssigneeId: string) {
     if (!proposal) return;
@@ -363,16 +396,44 @@ export default function DiagnosePage({
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 10 }}>
             {workloadByAssignee.map((row) => {
-              const value = row.hasHours ? row.hours : row.count;
-              const max = Math.max(1, ...workloadByAssignee.map((r) => (r.hasHours ? r.hours : r.count)));
+              const fillPct = (Math.min(row.utilizationRate, workloadScaleMax) / workloadScaleMax) * 100;
+              const linePct = (100 / workloadScaleMax) * 100;
               return (
                 <div key={row.userId} style={{ display: "flex", alignItems: "center", gap: 10 }}>
                   <div style={{ width: 90, fontSize: 12, color: theme.textPrimary, flexShrink: 0 }}>{row.name}</div>
-                  <div style={{ flex: 1, height: 8, borderRadius: 4, background: theme.border, overflow: "hidden" }}>
-                    <div style={{ width: `${Math.min(100, (value / max) * 100)}%`, height: "100%", background: theme.greenAccent, transition: "width 0.25s ease" }} />
+                  <div style={{ flex: 1, height: 8, borderRadius: 4, background: theme.border, overflow: "hidden", position: "relative" }}>
+                    <div
+                      style={{
+                        width: `${fillPct}%`,
+                        height: "100%",
+                        background: utilizationColor(row.utilizationRate),
+                        transition: "width 0.25s ease, background 0.25s ease",
+                      }}
+                    />
+                    {/* 100%ライン：これを超えると過負荷 */}
+                    <div
+                      style={{
+                        position: "absolute",
+                        top: 0,
+                        bottom: 0,
+                        left: `${linePct}%`,
+                        width: 1,
+                        background: "rgba(0,0,0,0.35)",
+                      }}
+                      aria-hidden="true"
+                    />
                   </div>
-                  <div style={{ width: 80, fontSize: 12, color: theme.textSecondary, textAlign: "right", flexShrink: 0 }}>
-                    {row.hasHours ? `計${row.hours}h` : `計${row.count}件`}
+                  <div
+                    style={{
+                      width: 90,
+                      fontSize: 12,
+                      fontWeight: row.overCapacity ? 600 : 400,
+                      color: row.overCapacity ? theme.amberStrong : theme.textSecondary,
+                      textAlign: "right",
+                      flexShrink: 0,
+                    }}
+                  >
+                    {row.utilizationRate}%{row.overCapacity ? "（過負荷）" : ""}
                   </div>
                 </div>
               );

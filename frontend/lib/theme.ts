@@ -53,3 +53,9 @@ export function riskLabel(level: RiskLevel): string {
 export function progressColor(): string {
   return theme.greenAccent;
 }
+
+// 2026-07-27 追加：稼働率ゲージ用の色分け。100%を超えたら過負荷として琥珀（強）に切り替える。
+// ダッシュボードのメンバー別稼働ゲージ、配置提案画面の負荷バー両方で共通利用する想定。
+export function utilizationColor(rate: number): string {
+  return rate > 100 ? theme.amberStrong : theme.greenAccent;
+}
