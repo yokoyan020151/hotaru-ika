@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { theme, riskColor, riskLabel } from "@/lib/theme";
+import { theme, riskColor, riskLabel, progressColor } from "@/lib/theme";
+import { avatarIcon, avatarBg } from "@/lib/avatar";
 import type { MemberSummary } from "@/lib/api";
 import styles from "@/styles/dashboard.module.css";
 
@@ -9,8 +10,9 @@ type Props = {
   members: MemberSummary[]; // 固定順（並び替えなし）で渡すこと
 };
 
-// 行をクリックすると個人詳細画面（/members/[id]）に遷移する。
-// AI診断はそちらの画面に集約したので、ここにはボタンを置かない。
+// 棚卸進捗（データ登録の進み具合）とリスク評価（属人化リスク）は別軸の指標なので、
+// 見た目上もはっきり分けて表示する。進捗バーの色は常に一定（House Green系）にし、
+// リスクは右端に文字ラベルとして独立させる。
 export default function MemberTable({ members }: Props) {
   return (
     <div className={styles.card}>
@@ -33,34 +35,43 @@ export default function MemberTable({ members }: Props) {
               cursor: "pointer",
             }}
           >
-            <div className={styles.avatar}>{m.name.charAt(0)}</div>
+            <div
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: "50%",
+                background: avatarBg(m.member_id),
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                fontSize: 17,
+                flexShrink: 0,
+              }}
+            >
+              {avatarIcon(m.member_id)}
+            </div>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: 14, fontWeight: 600, color: theme.textPrimary }}>
                 {m.name}
               </div>
               <div style={{ fontSize: 12, color: theme.textSecondary }}>{m.status}</div>
             </div>
-            <div style={{ width: 120, flexShrink: 0 }}>
+            <div style={{ width: 130, flexShrink: 0 }}>
               <div className={styles.progressTrack}>
                 <div
                   className={styles.progressFill}
-                  style={{ width: `${m.progress_rate}%`, background: riskColor(m.risk_level) }}
+                  style={{ width: `${m.progress_rate}%`, background: progressColor() }}
                 />
               </div>
               <div style={{ fontSize: 11, color: theme.textSecondary, marginTop: 4 }}>
                 棚卸進捗 {m.progress_rate}%
               </div>
             </div>
-            <div
-              title={riskLabel(m.risk_level)}
-              style={{
-                width: 12,
-                height: 12,
-                borderRadius: "50%",
-                background: riskColor(m.risk_level),
-                flexShrink: 0,
-              }}
-            />
+            <div style={{ width: 70, flexShrink: 0, textAlign: "right" }}>
+              <span style={{ fontSize: 12, fontWeight: 600, color: riskColor(m.risk_level) }}>
+                {riskLabel(m.risk_level)}
+              </span>
+            </div>
             <div style={{ marginLeft: 8, color: theme.textSecondary, flexShrink: 0 }}>›</div>
           </Link>
         ))}

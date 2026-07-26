@@ -85,32 +85,29 @@ export default function DashboardPage() {
         )}
 
         <div className={styles.summaryGrid}>
-          <div className={styles.card} style={{ display: "flex", alignItems: "center", gap: 20 }}>
-            <CoverageDonutChart coverageRate={coverage.coverage_rate} />
-            <div>
-              <div style={{ fontSize: 13, color: theme.textSecondary, marginBottom: 4 }}>
-                チーム全体の業務カバー率
-              </div>
-              <div style={{ fontSize: 12, color: theme.textSecondary }}>
-                バックアップ体制ありの業務比率
+          <div className={styles.card}>
+            <div className={styles.cardTitleGreen} style={{ marginBottom: 12 }}>
+              チーム全体の業務カバー率
+            </div>
+            <div style={{ display: "flex", alignItems: "flex-start", gap: 20 }}>
+              <CoverageDonutChart coverageRate={coverage.coverage_rate} />
+              <div>
+                <div style={{ fontSize: 14, fontWeight: 600, color: theme.textPrimary, marginBottom: 4 }}>
+                  {coverage.coverage_rate}%
+                </div>
+                <div style={{ fontSize: 12, color: theme.textSecondary }}>
+                  バックアップ体制ありの業務比率
+                </div>
               </div>
             </div>
           </div>
 
           <div className={styles.card}>
-            <div style={{ fontSize: 13, color: theme.textSecondary, marginBottom: 8 }}>
+            <div className={styles.cardTitleGreen} style={{ marginBottom: 12 }}>
               チームリスクスコア
             </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <div
-                style={{
-                  width: 16,
-                  height: 16,
-                  borderRadius: "50%",
-                  background: riskColor(coverage.risk_level),
-                }}
-              />
-              <div style={{ fontSize: 22, fontWeight: 600, color: theme.textPrimary }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <div style={{ fontSize: 14, fontWeight: 600, color: riskColor(coverage.risk_level) }}>
                 {coverage.risk_label}
               </div>
             </div>

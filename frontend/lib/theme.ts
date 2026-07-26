@@ -12,33 +12,44 @@ export const theme = {
   textSecondary: "rgba(0, 0, 0, 0.58)",
   textOnDark: "#ffffff",
   textOnDarkSoft: "rgba(255, 255, 255, 0.7)",
-  red: "#c82014",
-  yellow: "#fbbc05",
+  // 2026-07-26 トーン抑制対応：赤黄をやめ、琥珀の濃淡＋ニュートラルグレーに統一
+  amberStrong: "#b5843a",
+  amberSoft: "#b5a06a",
+  amberTint: "#faf2e4",
+  neutralMuted: "rgba(0, 0, 0, 0.4)",
+  // 互換用（過去コードから参照されている箇所向け。新規実装では使わない）
+  red: "#b5843a",
+  yellow: "#b5a06a",
 } as const;
 
 export type RiskLevel = "low" | "mid" | "high";
 
-// リスクレベル -> 色のマッピング（棒グラフ・信号機共通）
+// リスクレベル -> 色のマッピング（棚卸進捗とは独立させ、ステータス表示専用に使う）
 export function riskColor(level: RiskLevel): string {
   switch (level) {
     case "high":
-      return theme.red;
+      return theme.amberStrong;
     case "mid":
-      return theme.yellow;
+      return theme.amberSoft;
     case "low":
     default:
-      return theme.greenAccent;
+      return theme.neutralMuted;
   }
 }
 
 export function riskLabel(level: RiskLevel): string {
   switch (level) {
     case "high":
-      return "リスク高";
+      return "要対応";
     case "mid":
-      return "リスク中";
+      return "要確認";
     case "low":
     default:
-      return "リスク低";
+      return "順調";
   }
+}
+
+// 棚卸進捗バー専用の色（リスク評価とは無関係。常にHouse Green系の中間色を使う）
+export function progressColor(): string {
+  return theme.greenAccent;
 }
