@@ -59,7 +59,12 @@ def build_response(db: Session, proposal_id: str) -> dict:
 @router.post("/api/members/{user_id}/diagnose")
 def diagnose(user_id: str, db: Session = Depends(get_db)):
     """AI診断を実行して配置案を作り、DBに下書き保存して返す"""
-    diag = run_diagnosis(db.connection(), user_id)
+    try:
+        diag = run_diagnosis(db.connection(), user_id)
+    except LookupError as e:
+        raise HTTPException(404, str(e))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
     reasons = generate_reasons(diag)
 
     # ① 配置案ヘッダを保存

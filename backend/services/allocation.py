@@ -14,7 +14,9 @@ def run_diagnosis(conn, target_user_id: str) -> dict:
 
     # --- ① 材料集め ---
     users = q("SELECT * FROM users")
-    target = next(u for u in users if u["user_id"] == target_user_id)
+    target = next((u for u in users if u["user_id"] == target_user_id), None)
+    if target is None:
+        raise LookupError("該当ユーザーが見つかりません")
     tasks = q("""SELECT * FROM tasks WHERE primary_owner_user_id = :uid
                  ORDER BY risk_score DESC""", uid=target_user_id)
     if not tasks:
