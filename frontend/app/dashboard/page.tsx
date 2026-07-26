@@ -92,28 +92,67 @@ export default function DashboardPage() {
             <div style={{ display: "flex", alignItems: "flex-start", gap: 20 }}>
               <CoverageDonutChart coverageRate={coverage.coverage_rate} />
               <div>
-                <div style={{ fontSize: 14, fontWeight: 600, color: theme.textPrimary, marginBottom: 4 }}>
-                  {coverage.coverage_rate}%
+                {/* 2026-07-27変更：カバー率の数値再掲(旧「85%」)をチームリスク判定ラベルに置き換え */}
+                <div
+                  style={{
+                    fontSize: 14,
+                    fontWeight: 600,
+                    color: riskColor(coverage.risk_level),
+                    marginBottom: 4,
+                  }}
+                >
+                  {coverage.risk_label}
                 </div>
                 <div style={{ fontSize: 12, color: theme.textSecondary }}>
-                  バックアップ体制ありの業務比率
+                  チームリスク評価
                 </div>
               </div>
             </div>
           </div>
 
+          {/* 2026-07-27変更：旧「チームリスクスコア」枠を、属人業務件数・時短勤務者数・チーム稼働余力の表示に置き換え */}
           <div className={styles.card}>
             <div className={styles.cardTitleGreen} style={{ marginBottom: 12 }}>
-              チームリスクスコア
+              チームの負荷状況
             </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <div style={{ fontSize: 14, fontWeight: 600, color: riskColor(coverage.risk_level) }}>
-                {coverage.risk_label}
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+                <span style={{ fontSize: 12, color: theme.textSecondary }}>属人業務</span>
+                <span style={{ fontSize: 16, fontWeight: 600, color: theme.amberStrong }}>
+                  {coverage.isolated_task_count ?? "—"}
+                  <span style={{ fontSize: 12, fontWeight: 400, marginLeft: 2 }}>件</span>
+                </span>
+              </div>
+
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+                <span style={{ fontSize: 12, color: theme.textSecondary }}>時短等の勤務者</span>
+                <span style={{ fontSize: 16, fontWeight: 600, color: theme.textPrimary }}>
+                  {coverage.short_time_member_count ?? "—"}
+                  <span style={{ fontSize: 12, fontWeight: 400, marginLeft: 2 }}>人</span>
+                </span>
+              </div>
+              {(coverage.short_time_member_names?.length ?? 0) > 0 && (
+                <div style={{ fontSize: 11, color: theme.textSecondary, marginTop: -6 }}>
+                  {coverage.short_time_member_names!.join("、")}
+                </div>
+              )}
+
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+                <span style={{ fontSize: 12, color: theme.textSecondary }}>チーム稼働余力</span>
+                <span style={{ fontSize: 16, fontWeight: 600, color: theme.greenAccent }}>
+                  {coverage.team_remaining_hours ?? "—"}
+                  <span style={{ fontSize: 12, fontWeight: 400, marginLeft: 2 }}>h</span>
+                </span>
               </div>
             </div>
-            <div style={{ fontSize: 12, color: theme.textSecondary, marginTop: 8 }}>
-              {coverage.flagged_member_count}名の業務に偏りがあります
-            </div>
+
+            {(coverage.isolated_task_count === undefined ||
+              coverage.short_time_member_count === undefined ||
+              coverage.team_remaining_hours === undefined) && (
+              <div style={{ fontSize: 10, color: theme.textSecondary, marginTop: 10 }}>
+                ※一部の項目はバックエンド実装待ちのため「—」表示になっています
+              </div>
+            )}
           </div>
         </div>
 
