@@ -124,6 +124,7 @@ def run_diagnosis(conn, target_user_id: str) -> dict:
             "current_hours": round(load_base[uid], 1),
             "added_hours": round(added[uid], 1),
             "total_hours": round(load_base[uid] + added[uid], 1),
+            "utilization_rate": round((load_base[uid] + added[uid]) / standard[uid] * 100) if standard[uid] else 0,  # ★追加
             "over_capacity": load_base[uid] + added[uid] > standard[uid],
         })
 
