@@ -12,7 +12,7 @@ db = SessionLocal()
 
 # 当月＝データ上の最新 year_month
 latest_ym = db.execute(text(
-    "SELECT MAX(year_month) AS ym FROM jobcan_working_hours"
+    "SELECT MAX(`year_month`) AS ym FROM jobcan_working_hours"
 )).scalar()
 print(f"当月（最新 year_month）: {latest_ym}\n")
 
@@ -32,7 +32,7 @@ for u in users:
     jc = db.execute(text("""
         SELECT scheduled_work_hours, actual_work_hours, available_capacity_hours
         FROM jobcan_working_hours
-        WHERE jobcan_employee_code = :c AND year_month = :ym
+        WHERE jobcan_employee_code = :c AND `year_month` = :ym
     """), {"c": u["jobcan_employee_code"], "ym": latest_ym}).mappings().first()
 
     if not jc:

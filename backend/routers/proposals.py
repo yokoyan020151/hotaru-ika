@@ -144,7 +144,7 @@ def list_members(db: Session = Depends(get_db)):
     当月＝jobcan_working_hours にある最新 year_month（対応B）。
     """
     latest = db.execute(text(
-        "SELECT MAX(year_month) AS ym FROM jobcan_working_hours"
+        "SELECT MAX(`year_month`) AS ym FROM jobcan_working_hours"
     )).scalar()
     rows = db.execute(text("""
         SELECT u.user_id,
@@ -153,7 +153,7 @@ def list_members(db: Session = Depends(get_db)):
         FROM users u
         LEFT JOIN jobcan_working_hours j
                ON j.user_id = u.user_id
-              AND j.year_month = :ym
+              AND j.`year_month` = :ym
     """), {"ym": latest}).mappings().all()
     return [
         {

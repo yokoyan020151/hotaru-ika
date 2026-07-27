@@ -27,7 +27,7 @@ def run_diagnosis(conn, target_user_id: str) -> dict:
     for u in users:
         rows = q("""SELECT * FROM jobcan_working_hours
                     WHERE jobcan_employee_code = :c
-                    ORDER BY year_month DESC LIMIT 1""", c=u["jobcan_employee_code"])
+                    ORDER BY `year_month` DESC LIMIT 1""", c=u["jobcan_employee_code"])
         if rows:
             latest[u["user_id"]] = rows[0]
 
