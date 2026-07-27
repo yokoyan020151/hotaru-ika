@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { theme, riskColor, riskLabel, progressColor, utilizationColor } from "@/lib/theme";
+import { theme, progressColor, utilizationColor } from "@/lib/theme";
 import { avatarIcon, avatarBg } from "@/lib/avatar";
 import type { MemberSummary } from "@/lib/api";
 import styles from "@/styles/dashboard.module.css";
@@ -10,11 +10,11 @@ type Props = {
   members: MemberSummary[]; // 固定順（並び替えなし）で渡すこと
 };
 
-// 棚卸進捗（データ登録の進み具合）とリスク評価（属人化リスク）は別軸の指標なので、
-// 見た目上もはっきり分けて表示する。進捗バーの色は常に一定（House Green系）にし、
-// リスクは右端に文字ラベルとして独立させる。
-// 2026-07-27 追加：属人業務の有無バッジ、稼働率ゲージ（utilization_rate）。
-// utilization_rate等はバックエンド確認中のためoptional。値が無いメンバーはゲージ列を表示しない。
+// 棚卸進捗（データ登録の進み具合）と稼働率（実労働÷標準稼働）は別軸の指標なので、
+// 見た目上もはっきり分けて表示する。
+// 2026-07-27 追加：属人業務の有無バッジ（右端）、稼働率ゲージ（utilization_rate）。
+// 2026-07-27変更：右端の要対応/要確認/順調ラベルは廃止し、属人バッジをその位置に配置。
+// utilization_rate等はバックエンド未実装だと値が来ないためoptional。値が無いメンバーはゲージ列を表示しない。
 export default function MemberTable({ members }: Props) {
   return (
     <div className={styles.card}>
@@ -53,34 +53,17 @@ export default function MemberTable({ members }: Props) {
               {avatarIcon(m.member_id)}
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                <div
-                  style={{
-                    fontSize: 14,
-                    fontWeight: 600,
-                    color: theme.textPrimary,
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  {m.name}
-                </div>
-                {m.has_isolated_task && (
-                  <span
-                    style={{
-                      fontSize: 10,
-                      fontWeight: 600,
-                      color: theme.amberStrong,
-                      background: theme.amberTint,
-                      borderRadius: 4,
-                      padding: "2px 6px",
-                      flexShrink: 0,
-                    }}
-                  >
-                    属人
-                  </span>
-                )}
+              <div
+                style={{
+                  fontSize: 14,
+                  fontWeight: 600,
+                  color: theme.textPrimary,
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {m.name}
               </div>
               <div style={{ fontSize: 12, color: theme.textSecondary }}>{m.status}</div>
             </div>
@@ -112,9 +95,21 @@ export default function MemberTable({ members }: Props) {
               </div>
             )}
             <div style={{ width: 70, flexShrink: 0, textAlign: "right" }}>
-              <span style={{ fontSize: 12, fontWeight: 600, color: riskColor(m.risk_level) }}>
-                {riskLabel(m.risk_level)}
-              </span>
+              {m.has_isolated_task && (
+                <span
+                  style={{
+                    fontSize: 11,
+                    fontWeight: 600,
+                    color: theme.amberStrong,
+                    background: theme.amberTint,
+                    borderRadius: 4,
+                    padding: "2px 8px",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  属人
+                </span>
+              )}
             </div>
             <div style={{ marginLeft: 8, color: theme.textSecondary, flexShrink: 0 }}>›</div>
           </Link>
