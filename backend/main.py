@@ -11,15 +11,19 @@ from routers.tasks import router as tasks_router
 app = FastAPI()
 app.include_router(proposals_router)
 
-# --- CORS設定：Next.js（localhost:3000）からのアクセスを許可 ---
+import os
+
+# --- CORS設定：環境変数 CORS_ORIGINS で切替（カンマ区切り、末尾スラッシュは除去） ---
+origins = os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",")
+origins = [o.strip().rstrip("/") for o in origins if o.strip()]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
 # --- ヘルスチェック（稼働確認用）---
 @app.get("/")
 def read_root():
