@@ -64,6 +64,8 @@ npm run dev
 - フロントエンド（`frontend/`）は Next.js の static export（`next.config.ts` の `output: "export"`）を使用します。
 - GitHub Actions の SWA ワークフローは `app_location: "/frontend"` / `output_location: "out"` を前提にしています。
 - フロントエンドの環境変数名は **`NEXT_PUBLIC_API_BASE_URL`** です（例: `https://<your-function-app>.azurewebsites.net`）。
+  - ローカル: `frontend/.env.local` に設定（`frontend/.env.local.example` 参照）
+  - 本番: Azure Static Web Apps の Environment Variables に同名で設定
 - バックエンド（Functions）の `CORS_ORIGINS` は、SWA の本番URL（必要ならカスタムドメインも）をカンマ区切りで設定してください（末尾スラッシュなし）。
 
 ## 注意・申し送り
