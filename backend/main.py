@@ -16,6 +16,8 @@ import os
 # --- CORS設定：環境変数 CORS_ORIGINS で切替（カンマ区切り、末尾スラッシュは除去） ---
 origins = os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",")
 origins = [o.strip().rstrip("/") for o in origins if o.strip()]
+if not origins:
+    origins = ["http://localhost:3000"]
 
 app.add_middleware(
     CORSMiddleware,

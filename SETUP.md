@@ -59,6 +59,13 @@ npm run dev
 3. 「この配置案を承認する」→ 担当が確定し、通知が生成・表示される
 4. 「デモをリセット」→ データを初期状態に戻す
 
+## Azureデプロイ時の設定メモ（SWA + Functions）
+
+- フロントエンド（`frontend/`）は Next.js の static export（`next.config.ts` の `output: "export"`）を使用します。
+- GitHub Actions の SWA ワークフローは `app_location: "/frontend"` / `output_location: "out"` を前提にしています。
+- フロントエンドの環境変数名は **`NEXT_PUBLIC_API_BASE_URL`** です（例: `https://<your-function-app>.azurewebsites.net`）。
+- バックエンド（Functions）の `CORS_ORIGINS` は、SWA の本番URL（必要ならカスタムドメインも）をカンマ区切りで設定してください（末尾スラッシュなし）。
+
 ## 注意・申し送り
 
 - **`backend/main.py` に2行追加しています**（ルーター登録）。両班が触る共有ファイルのため要確認：
