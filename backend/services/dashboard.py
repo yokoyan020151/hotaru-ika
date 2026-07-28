@@ -19,7 +19,7 @@ def build_members(db) -> dict:
     FULLTIME_EXTRA_HOURS = 40
     SHORT_TIME_TYPES = ("時短", "育短")
     latest_ym = db.execute(text(
-        "SELECT MAX(year_month) AS ym FROM jobcan_working_hours"
+        "SELECT MAX(`year_month`) AS ym FROM jobcan_working_hours"
     )).scalar()
 
     isolated_ids = isolated_task_ids(db)
@@ -44,7 +44,7 @@ def build_members(db) -> dict:
         jc = db.execute(text("""
             SELECT scheduled_work_hours, actual_work_hours
             FROM jobcan_working_hours
-            WHERE jobcan_employee_code = :c AND year_month = :ym
+            WHERE jobcan_employee_code = :c AND `year_month` = :ym
         """), {"c": u["jobcan_employee_code"], "ym": latest_ym}).mappings().first()
         if jc:
             extra = 0 if u["employment_type"] in SHORT_TIME_TYPES else FULLTIME_EXTRA_HOURS
@@ -115,7 +115,7 @@ def build_coverage(db) -> dict:
     SHORT_TIME_TYPES = ("時短", "育短")
 
     latest_ym = db.execute(text(
-        "SELECT MAX(year_month) AS ym FROM jobcan_working_hours"
+        "SELECT MAX(`year_month`) AS ym FROM jobcan_working_hours"
     )).scalar()
 
     team_remaining = 0.0
@@ -124,7 +124,7 @@ def build_coverage(db) -> dict:
         jc = db.execute(text("""
             SELECT scheduled_work_hours, actual_work_hours
             FROM jobcan_working_hours
-            WHERE jobcan_employee_code = :c AND year_month = :ym
+            WHERE jobcan_employee_code = :c AND `year_month` = :ym
         """), {"c": u["jobcan_employee_code"], "ym": latest_ym}).mappings().first()
         if not jc:
             continue
