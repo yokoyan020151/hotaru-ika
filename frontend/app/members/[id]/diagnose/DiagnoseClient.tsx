@@ -17,6 +17,11 @@ import Breadcrumb from "@/components/Breadcrumb";
 import { CheckCircleIcon, MailIcon, InfoIcon, ArrowRightIcon } from "@/components/Icon";
 import styles from "@/styles/dashboard.module.css";
 
+type EditableItem = Proposal["items"][number] & {
+  original_assignee_user_id: string;
+  original_reason: string | null;
+};
+
 function memberName(members: Member[], userId: string): string {
   return members.find((m) => m.user_id === userId)?.name ?? userId;
 }
@@ -31,7 +36,7 @@ export default function DiagnoseClient() {
   const [tasks, setTasks] = useState<TaskRow[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
   const [proposal, setProposal] = useState<Proposal | null>(null);
-  const [items, setItems] = useState<Proposal["items"]>([]);
+  const [items, setItems] = useState<EditableItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [savingItemId, setSavingItemId] = useState<string | null>(null);
@@ -53,7 +58,11 @@ export default function DiagnoseClient() {
         const result = await diagnoseMember(userId);
         if (cancelled) return;
         setProposal(result);
-        setItems(result.items);
+        setItems(result.items.map((it) => ({
+          ...it,
+          original_assignee_user_id: it.assignee_user_id,
+          original_reason: it.reason,
+        })));
       } catch (err) {
         if (!cancelled) {
           setError(err instanceof Error ? err.message : "AI診断の実行に失敗しました");
@@ -89,7 +98,7 @@ export default function DiagnoseClient() {
 
   // 2026-07-27変更：バーの基準を時間(hours)→稼働率(%)に変更。
   // 担当者を選び直すたびに変動するよう、itemsの現在の割当からフロントで都度再計算する。
-  // load_summaryにstandard_hours/base_actual_hoursがあれば正確に再計算し、
+  // load_summaryにstandard_hours/current_hoursがあれば正確に再計算し、
   // 無ければ診断時点のutilization_rateを据え置きで表示する（こーちゃん確認待ち）。
   const workloadByAssignee = useMemo(() => {
     const assignedHoursByUser = new Map<string, number>();
@@ -105,10 +114,11 @@ export default function DiagnoseClient() {
       .map((userId) => {
         const summary = loadSummaryByUser.get(userId);
         const assignedHours = assignedHoursByUser.get(userId) ?? 0;
-
-        if (summary?.standard_hours != null && summary?.base_actual_hours != null) {
-          const totalHours = summary.base_actual_hours + assignedHours;
+        if (summary?.standard_hours != null && summary?.current_hours != null) {
+          const totalHours = summary.current_hours + assignedHours;
           const rate = Math.round((totalHours / summary.standard_hours) * 100);
+          if (memberName(members, userId) === "山本 恵") {
+          }
           return {
             userId,
             name: memberName(members, userId),
@@ -137,7 +147,9 @@ export default function DiagnoseClient() {
       await updateProposalItem(proposal.proposal_id, itemId, newAssigneeId);
       setItems((prev) =>
         prev.map((it) =>
-          it.item_id === itemId ? { ...it, assignee_user_id: newAssigneeId, is_modified: true } : it
+          it.item_id === itemId
+            ? { ...it, assignee_user_id: newAssigneeId, is_modified: true }
+            : it
         )
       );
     } catch (err) {
@@ -380,11 +392,14 @@ export default function DiagnoseClient() {
                   </option>
                 ))}
               </select>
-              <div style={{ flex: 1.6, fontSize: 12, color: theme.textSecondary }}>{item.reason ?? "—"}</div>
+              <div style={{ flex: 1.6, fontSize: 12, color: theme.textSecondary }}>
+                {item.assignee_user_id === item.original_assignee_user_id
+                  ? (item.original_reason ?? "—")
+                  : `上司の判断により${memberName(members, item.assignee_user_id)}へ担当を変更しました。`}
+              </div>
             </div>
           ))}
         </div>
-
         <div className={styles.card} style={{ marginBottom: 20 }}>
           <div style={{ fontSize: 13, fontWeight: 600, color: theme.starbucksGreen, marginBottom: 4 }}>
             配置変更後のメンバー別業務負荷
