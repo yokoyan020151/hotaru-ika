@@ -150,7 +150,7 @@ export type LoadSummaryItem = {
   // 「標準稼働時間」と「今回の診断による割当を含まないベースの実労働時間」が必要。
   // 未確定のためoptionalにしており、値が無い場合は初期のutilization_rateを据え置き表示する。
   standard_hours?: number;
-  base_actual_hours?: number;
+  current_hours?: number;
 };
 
 export type Proposal = {
