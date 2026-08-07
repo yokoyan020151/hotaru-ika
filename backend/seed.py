@@ -46,6 +46,7 @@ for sheet in SHEETS:
             df[col] = df[col].replace({"TRUE": 1, "FALSE": 0, True: 1, False: 0})
     if sheet == "tasks":                           # ← 追加
         df = add_inventory_flag(df)                # ← 追加
+        df["original_owner_user_id"] = df["primary_owner_user_id"]   # 初期担当を保存（リセット用）
     df.to_sql(sheet, engine, if_exists="replace", index=False)
     print(f"  {sheet}: {len(df)}件")
 

@@ -7,7 +7,6 @@ from models.proposal import Proposal, ProposalItem, Notification
 from services.allocation import run_diagnosis
 from services.reason_llm import generate_reasons
 from pydantic import BaseModel
-import os, sys, subprocess
 
 router = APIRouter()
 
@@ -190,11 +189,15 @@ def update_item(proposal_id: str, item_id: str, payload: ItemUpdate,
     return build_response(db, proposal_id)
 
 @router.post("/api/dev/reset")
-def dev_reset():
-    """デモ用：seed.pyを実行してデータを初期状態に戻す（開発用）"""
-    backend_dir = os.path.dirname(os.path.dirname(__file__))  # このファイルの2つ上 = backend/
+def dev_reset(db: Session = Depends(get_db)):
+    """デモ用：承認結果を消してタスク担当を初期状態に戻す"""
     try:
-        subprocess.run([sys.executable, "seed.py"], cwd=backend_dir, check=True)
+        db.execute(text("DELETE FROM notifications"))
+        db.execute(text("DELETE FROM proposal_items"))
+        db.execute(text("DELETE FROM proposals"))
+        db.execute(text("UPDATE tasks SET primary_owner_user_id = original_owner_user_id"))
+        db.commit()
     except Exception:
+        db.rollback()
         raise HTTPException(500, "リセットに失敗しました")
     return {"message": "デモデータを初期状態に戻しました"}
